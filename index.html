@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Französisch-Dobble</title>
+<meta name="claude:search" content="Ein Dobble-Kartenspiel zum Üben von französischem Wortschatz am iPad, zu zweit oder allein auf Zeit. Die Lehrperson kopiert eine deutsche Wortliste hinein, die App sucht passende Bilder, baut die Karten und zeigt nach «Spiel starten» einen grossen QR-Code, über den die Kinder das Spiel direkt auf ihrem iPad öffnen. Runde, farbige Karten mit Bildern in kleinen Boxen.">
+<style>
+/* VOICE: fröhlich, ruhig, für 10- bis 12-Jährige
+   IDEA: ein Kartentisch mit runden Dobble-Karten
+   PICTURE: die Karten selbst, gross; im Lehrer-Teil der QR-Code
+   COLOUR: warmes Weiss, Blau für Kind A, Orange für Kind B, Grün für Start und Gewinn
+   TYPE: Systemschrift, gross und rund
+   LAYOUT: Querformat: Kind A | Mitte | Kind B; Hochformat: Mitte oben, Kinder unten nebeneinander */
+:root{color-scheme:light dark;--bg:light-dark(#fbf8f2,#1b1a22);--ink:light-dark(#1d1b26,#f4f1ea);--card:#ffffff;--muted:light-dark(#6b6676,#a9a4b3);--line:light-dark(#e6e0d4,#34323d);--panel:light-dark(#ffffff,#25242d);
+--a:#2f6fdf;--aSoft:light-dark(#e4edff,#1f2c48);--b:#ef7a1a;--bSoft:light-dark(#fff0e2,#45301e);--win:#1fa55b;--winSoft:light-dark(#e3f6ea,#183526);--bad:#d7263d;--cs:200px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,textarea,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:48px;padding:10px 20px;font-weight:700;touch-action:manipulation}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+.hidden{display:none!important}
+.page{max-width:1140px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px)}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--muted);margin:0 0 24px}
+.ghost{background:transparent;border:1px solid var(--line);font-weight:600;font-size:15px;min-height:44px;padding:8px 14px}
+
+/* Lehrperson */
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:640px){.grid{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px}
+.box h2{font-size:20px;margin:0 0 4px}
+.hint{font-size:14px;color:var(--muted);margin:0 0 12px}
+textarea{width:100%;min-height:320px;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;background:var(--bg);resize:vertical}
+input[type=text]{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px;background:var(--bg)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;max-height:320px;overflow:auto;padding:2px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;background:var(--bg);border:1px solid var(--line);font-size:15px}
+.chip b{font-size:22px;font-weight:400}
+.chip.miss{border-color:var(--b);background:var(--bSoft)}
+.status{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:var(--aSoft);font-size:15px}
+.status.err{background:var(--bSoft)}
+.qrWrap{background:#fff;border-radius:16px;padding:10px;display:grid;place-items:center;margin:8px 0 12px}
+.qrWrap svg{width:100%;height:auto;display:block}
+#qrview .page{max-width:900px;text-align:center;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+#qrview .qrWrap{width:min(78vw,62dvh,560px);margin:10px auto;box-shadow:0 8px 30px rgba(0,0,0,.12)}
+#qrview .btnRow{justify-content:center}
+.codeLine{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.code{font-size:clamp(34px,5vw,46px);font-weight:900;letter-spacing:.08em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.btnRow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.go{background:var(--win);color:#fff;font-size:20px;min-height:56px;flex:1 1 auto}
+.go:disabled{opacity:.4;cursor:not-allowed}
+details{margin-top:12px;font-size:14px;color:var(--muted)}
+summary{cursor:pointer;min-height:32px}
+
+/* Start für die Kinder */
+#start .page{max-width:760px;text-align:center}
+.startCode{display:inline-block;margin:6px 0 18px;padding:8px 18px;border-radius:14px;background:var(--panel);border:1px solid var(--line);font-weight:700}
+.startCode span{font-size:28px;font-weight:900;letter-spacing:.08em;margin-left:6px}
+.modes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin:10px 0 22px}
+@media(max-width:520px){.modes{grid-template-columns:minmax(0,1fr)}}
+.mode{min-height:170px;border-radius:24px;font-size:26px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;box-shadow:0 6px 0 rgba(0,0,0,.18)}
+.mode small{font-size:15px;font-weight:600;opacity:.95}
+.mode .ic{font-size:48px;line-height:1}
+.mode.duo{background:var(--a)}.mode.solo{background:var(--b)}
+.mode:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.preview{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+
+/* Spiel */
+.game{height:100dvh;display:grid;align-items:center;gap:1.5vw;padding:max(12px,env(safe-area-inset-top)) 2vw 12px}
+#duo{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"a mid b"}
+#solo{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"top top" "mid me"}
+.mid{grid-area:mid;display:flex;flex-direction:column;align-items:center;gap:10px}
+.player{display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px 8px;border-radius:24px;height:100%;justify-content:center;transition:background .3s,box-shadow .3s}
+.player.pa{grid-area:a;background:var(--aSoft)}
+.player.pb{grid-area:b;background:var(--bSoft)}
+.player.me{grid-area:me;background:var(--bSoft)}
+.ptitle{font-weight:800;font-size:20px;display:flex;align-items:center;gap:8px}
+.dot{width:16px;height:16px;border-radius:50%}
+.pa .dot{background:var(--a)}.pb .dot,.me .dot{background:var(--b)}
+.count{font-size:15px;color:var(--muted);font-weight:600;text-align:center}
+.firstBtn{font-size:22px;min-height:68px;width:min(100%,calc(var(--cs) + 20px));color:#fff;border-radius:18px;box-shadow:0 5px 0 rgba(0,0,0,.18)}
+.firstBtn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.pa .firstBtn{background:var(--a)}.pb .firstBtn{background:var(--b)}
+.firstBtn:disabled{opacity:.45}
+.midLabel{font-weight:700;color:var(--muted);font-size:15px}
+.topbar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#solo .topRow{grid-area:top;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.timer{font-size:clamp(34px,5vw,52px);font-weight:900;font-variant-numeric:tabular-nums;line-height:1}
+.best{font-size:15px;color:var(--muted);font-weight:600}
+@media (orientation:portrait){
+  #duo{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"mid mid" "a b";gap:12px}
+  #solo{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"top" "mid" "me";gap:12px}
+}
+
+/* Karten */
+.stack{position:relative;width:var(--cs);height:var(--cs)}
+.stack::before,.stack::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--card);border:2px solid rgba(0,0,0,.08)}
+.stack::before{transform:translate(6px,6px)}.stack::after{transform:translate(3px,3px)}
+.stack.n1::before,.stack.n1::after,.stack.n0::before,.stack.n0::after{display:none}
+.stack.n2::before{display:none}
+.card{position:absolute;inset:0;z-index:1;border-radius:50%;background:var(--card);border:3px solid #e6e0d4;box-shadow:0 6px 18px rgba(0,0,0,.12)}
+.mid .card{border-color:#1d1b26;border-width:4px}
+.sym{position:absolute;display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 6px 3px;border-radius:12px;border:2px solid;background:#fff;user-select:none;-webkit-user-select:none;line-height:1;transform:translate(-50%,-50%) rotate(var(--r))}
+.sym .em{line-height:1.05}
+.sym .lb{font-weight:700;color:#1d1b26;white-space:nowrap;line-height:1.1}
+.sym.txt .lb{font-weight:900;white-space:normal;text-align:center;max-width:calc(var(--cs)*.3);overflow-wrap:anywhere}
+button.sym{min-height:0;cursor:pointer;font:inherit}
+button.sym:active{filter:brightness(.92)}
+.sym.wrong{animation:shake .35s;border-color:var(--bad)!important;background:#ffe3e6}
+.sym.right{background:#d9f7e4;border-color:var(--win)!important}
+@keyframes shake{25%{transform:translate(-55%,-50%) rotate(var(--r))}75%{transform:translate(-45%,-50%) rotate(var(--r))}}
+.card.pop{animation:pop .35s ease-out}
+@keyframes pop{from{transform:scale(.85);opacity:.3}to{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.card.pop,.sym.wrong{animation:none}}
+
+/* Gewinn */
+.player.winner{background:var(--win)!important;box-shadow:0 0 0 6px #7be3a6,0 0 40px 10px rgba(31,165,91,.6);animation:glow 1s ease-in-out infinite alternate}
+.player.winner .ptitle,.player.winner .count{color:#fff}
+.player.winner .firstBtn{visibility:hidden}
+@keyframes glow{from{box-shadow:0 0 0 4px #7be3a6,0 0 20px 4px rgba(31,165,91,.4)}to{box-shadow:0 0 0 10px #7be3a6,0 0 60px 20px rgba(31,165,91,.7)}}
+@media (prefers-reduced-motion:reduce){.player.winner{animation:none}}
+.trophy{font-size:calc(var(--cs)*.5);line-height:1}
+.winText{font-size:clamp(26px,4vw,40px);font-weight:900;color:#fff;text-align:center;line-height:1.1;display:block}
+</style>
+</head>
+<body>
+
+<!-- Lehrperson: Wortliste und QR-Code -->
+<section id="setup">
+ <div class="page">
+  <h1>Französisch-Dobble</h1>
+  <p class="lead">Wortliste eingeben, dann scannen die Kinder den QR-Code und spielen auf ihrem iPad, zu zweit oder allein.</p>
+  <div class="grid">
+    <div class="box">
+      <h2>1. Wortliste</h2>
+      <p class="hint">Ein deutsches Wort pro Zeile (Komma geht auch). Die App sucht das Bild selbst. Eigenes Bild festlegen: <b>Hund = 🐶</b></p>
+      <textarea id="words" spellcheck="false" aria-label="Wortliste"></textarea>
+    </div>
+    <div class="box">
+      <h2>2. Wörter mit Bild</h2>
+      <p class="hint">Orange: kein (eindeutiges) Bild gefunden, das Wort wird dann farbig als Text gezeigt.</p>
+      <div class="chips" id="chips"></div>
+      <div class="status" id="status"></div>
+      <div class="btnRow"><button class="go" id="startBtn">Spiel starten</button></div>
+      <details>
+        <summary>Adresse der App für den QR-Code</summary>
+        <p>Der QR-Code führt zu dieser Adresse, ergänzt um die Wortliste. Die Seite muss für die iPads ohne Anmeldung erreichbar sein (z.B. öffentlich geteilter Link oder Schul-Webseite).</p>
+        <input type="text" id="baseUrl" aria-label="Adresse der App">
+      </details>
+    </div>
+  </div>
+ </div>
+</section>
+
+<!-- Lehrperson: grosser QR-Code für die Klasse -->
+<section id="qrview" class="hidden">
+ <div class="page">
+  <h1>Scannt den QR-Code mit dem iPad</h1>
+  <p class="lead" style="margin:0">Danach wählt ihr «Allein» oder «Zu zweit», und das Spiel startet.</p>
+  <div class="qrWrap" id="qr"></div>
+  <div class="codeLine" style="justify-content:center"><span>Spiel-Code</span><span class="code" id="code">----</span></div>
+  <div class="btnRow">
+    <button class="ghost" id="backSetup">← Wortliste ändern</button>
+    <button class="ghost" id="copyBtn">Link kopieren</button>
+    <button class="ghost" id="playHere">Auf diesem Gerät spielen</button>
+  </div>
+ </div>
+</section>
+
+<!-- Kinder: Modus wählen -->
+<section id="start" class="hidden">
+ <div class="page">
+  <h1>Französisch-Dobble</h1>
+  <div class="startCode">Spiel-Code <span id="startCode">----</span></div>
+  <p class="lead" id="startInfo"></p>
+  <div class="modes">
+    <button class="mode duo" id="duoBtn"><span class="ic">👫</span>Zu zweit<small>Wer zuerst keine Karten mehr hat, gewinnt</small></button>
+    <button class="mode solo" id="soloBtn"><span class="ic">⏱️</span>Allein<small>Spiele gegen die Uhr und knacke deine Bestzeit</small></button>
+  </div>
+  <div class="preview" id="preview"></div>
+  <p><button class="ghost" id="toSetup">Wortliste ändern</button></p>
+ </div>
+</section>
+
+<!-- Spiel zu zweit -->
+<section id="duo" class="game hidden" aria-live="polite">
+  <div class="player pa" id="pA">
+    <div class="ptitle"><span class="dot"></span>Blau</div>
+    <div class="stack" id="stackA"></div>
+    <div class="count" id="countA"></div>
+    <button class="firstBtn" id="btnA">Ich war zuerst</button>
+  </div>
+  <div class="mid">
+    <div class="topbar"><button class="ghost back">← Zurück</button><button class="ghost" id="againDuo">Neues Spiel</button></div>
+    <div class="midLabel">Mitte</div>
+    <div class="stack n1" id="stackM"></div>
+  </div>
+  <div class="player pb" id="pB">
+    <div class="ptitle"><span class="dot"></span>Orange</div>
+    <div class="stack" id="stackB"></div>
+    <div class="count" id="countB"></div>
+    <button class="firstBtn" id="btnB">Ich war zuerst</button>
+  </div>
+</section>
+
+<!-- Spiel allein -->
+<section id="solo" class="game hidden" aria-live="polite">
+  <div class="topRow">
+    <div class="topbar"><button class="ghost back">← Zurück</button><button class="ghost" id="againSolo">Neues Spiel</button></div>
+    <div style="text-align:right"><div class="timer" id="timer">0:00.0</div><div class="best" id="best">Noch keine Bestzeit</div></div>
+  </div>
+  <div class="mid">
+    <div class="midLabel">Mitte</div>
+    <div class="stack n1" id="soloM"></div>
+  </div>
+  <div class="player me" id="pS">
+    <div class="ptitle"><span class="dot"></span>Deine Karte</div>
+    <div class="stack" id="soloS"></div>
+    <div class="count" id="countS"></div>
+  </div>
+</section>
+
+<script>
+{
+/* ---------- Bilder-Wörterbuch (deutsch → Emoji) ---------- */
+const DICT_SRC = `
+hund🐶 katze🐱 maus🐭 hamster🐹 kaninchen🐰 hase🐰 fuchs🦊 bär🐻 panda🐼 koala🐨 tiger🐯 löwe🦁 kuh🐮 schwein🐷 frosch🐸 affe🐵 huhn🐔 henne🐔 hahn🐓 küken🐤 vogel🐦 pinguin🐧 ente🦆 adler🦅 eule🦉 pferd🐴 einhorn🦄 biene🐝 wurm🪱 raupe🐛 schmetterling🦋 schnecke🐌 käfer🐞 marienkäfer🐞 ameise🐜 spinne🕷️ schildkröte🐢 schlange🐍 eidechse🦎 krokodil🐊 dinosaurier🦕 tintenfisch🐙 krake🐙 krebs🦀 fisch🐟 goldfisch🐠 delfin🐬 delphin🐬 wal🐳 hai🦈 robbe🦭 elefant🐘 giraffe🦒 zebra🦓 kamel🐪 nashorn🦏 nilpferd🦛 gorilla🦍 känguru🦘 hirsch🦌 reh🦌 schaf🐑 ziege🐐 esel🫏 igel🦔 fledermaus🦇 wolf🐺 eichhörnchen🐿️ papagei🦜 schwan🦢 truthahn🦃 tier🐾 haustier🐾 ratte🐀 lama🦙 flamingo🦩 pfau🦚 kuh🐄 stier🐂
+apfel🍎 birne🍐 orange🍊 orangensaft🧃 zitrone🍋 banane🍌 wassermelone🍉 melone🍈 traube🍇 trauben🍇 erdbeere🍓 kirsche🍒 pfirsich🍑 ananas🍍 kiwi🥝 mango🥭 kokosnuss🥥 tomate🍅 aubergine🍆 avocado🥑 kartoffel🥔 karotte🥕 rüebli🥕 mais🌽 peperoni🌶️ paprika🫑 gurke🥒 salat🥗 kopfsalat🥬 brokkoli🥦 knoblauch🧄 zwiebel🧅 pilz🍄 erdnuss🥜 nuss🌰 kastanie🌰 brot🍞 gipfeli🥐 croissant🥐 baguette🥖 brezel🥨 käse🧀 fleisch🥩 poulet🍗 hähnchen🍗 speck🥓 hamburger🍔 pommes🍟 pommes-frites🍟 pizza🍕 hotdog🌭 sandwich🥪 taco🌮 ei🥚 spiegelei🍳 pfannkuchen🥞 crêpe🥞 butter🧈 reis🍚 spaghetti🍝 nudeln🍝 teigwaren🍝 suppe🍲 sushi🍣 popcorn🍿 salz🧂 kuchen🍰 torte🎂 geburtstagskuchen🎂 cupcake🧁 keks🍪 guetzli🍪 schokolade🍫 bonbon🍬 süssigkeit🍬 lutscher🍭 glace🍦 eis🍦 glacé🍦 honig🍯 milch🥛 kaffee☕ tee🍵 wasser💧 saft🧃 sirup🧃 wein🍷 bier🍺 limonade🥤 getränk🥤 essen🍽️ frühstück🥐 mittagessen🍽️ abendessen🍽️ gabel🍴 messer🔪 löffel🥄 teller🍽️ tasse☕ glas🥛 flasche🍾 donut🍩 waffel🧇 joghurt🥛 olive🫒 blaubeere🫐 heidelbeere🫐
+mama👩 mutter👩 papa👨 vater👨 eltern👪 familie👪 baby👶 kind🧒 junge👦 knabe👦 bub👦 mädchen👧 frau👩 mann👨 grossmutter👵 oma👵 grossvater👴 opa👴 bruder👦 schwester👧 freund🧑‍🤝‍🧑 freundin👭 freunde🧑‍🤝‍🧑 lehrer🧑‍🏫 lehrerin👩‍🏫 lehrperson🧑‍🏫 schüler🧑‍🎓 schülerin👩‍🎓 polizist👮 polizei🚓 arzt🧑‍⚕️ ärztin👩‍⚕️ koch🧑‍🍳 köchin👩‍🍳 bauer🧑‍🌾 bäuerin👩‍🌾 feuerwehrmann🧑‍🚒 feuerwehr🚒 pilot🧑‍✈️ astronaut🧑‍🚀 sänger🧑‍🎤 sängerin👩‍🎤 maler🧑‍🎨 könig🤴 königin👸 prinz🤴 prinzessin👸 hexe🧙‍♀️ zauberer🧙 gespenst👻 geist👻 roboter🤖 clown🤡 pirat🏴‍☠️ weihnachtsmann🎅 nachbar🏘️ mensch🧍 person🧍 leute👥
+kopf🙂 gesicht🙂 auge👁️ augen👀 ohr👂 nase👃 mund👄 zahn🦷 zähne🦷 zunge👅 haar💇 haare💇 hand✋ hände👐 finger☝️ daumen👍 arm💪 bein🦵 fuss🦶 knie🦵 herz❤️ bauch🫃 gehirn🧠 knochen🦴 rücken🧍
+hose👖 jeans👖 t-shirt👕 tshirt👕 hemd👔 bluse👚 kleid👗 rock👗 jupe👗 pullover🧥 pulli🧥 jacke🧥 mantel🧥 schal🧣 handschuh🧤 handschuhe🧤 mütze🧢 kappe🧢 hut👒 socke🧦 socken🧦 schuh👟 schuhe👟 turnschuh👟 stiefel🥾 sandale🩴 badehose🩳 shorts🩳 badeanzug👙 bikini👙 brille👓 sonnenbrille🕶️ krawatte👔 tasche👜 handtasche👜 rucksack🎒 schulsack🎒 schulthek🎒 schirm☂️ regenschirm☂️ krone👑 ring💍 uhr⌚ pyjama🩱 kleider👚 kleidung👚
+schule🏫 schulzimmer🏫 klassenzimmer🏫 buch📕 bücher📚 heft📒 schreibheft📒 bleistift✏️ stift🖊️ kugelschreiber🖊️ farbstift🖍️ malstift🖍️ filzstift🖍️ kreide🖍️ pinsel🖌️ schere✂️ lineal📏 geodreieck📐 leim🧴 radiergummi🧽 spitzer✏️ etui✏️ papier📄 blatt📄 brief✉️ heftklammer📎 büroklammer📎 rechner🧮 taschenrechner🧮 computer💻 laptop💻 tablet📱 ipad📱 handy📱 natel📱 telefon☎️ tafel🧑‍🏫 wandtafel🧑‍🏫 karte🗺️ landkarte🗺️ globus🌍 kalender📅 stundenplan🗓️ hausaufgaben📝 aufgabe📝 test📝 prüfung📝 notiz📝 frage❓ antwort💬 mathematik➗ mathe➗ musik🎵 sport⚽ zeichnen🎨 kunst🎨 wissenschaft🔬 lupe🔍 mikroskop🔬 schulbus🚌 pause🔔 glocke🔔 klingel🔔
+haus🏠 wohnung🏢 zimmer🛏️ schlafzimmer🛏️ küche🍳 badezimmer🛁 bad🛁 wohnzimmer🛋️ toilette🚽 wc🚽 garten🏡 garage🚗 dach🏠 tür🚪 türe🚪 fenster🪟 treppe🪜 leiter🪜 bett🛏️ sofa🛋️ stuhl🪑 tisch🍽️ lampe💡 licht💡 spiegel🪞 dusche🚿 badewanne🛁 seife🧼 zahnbürste🪥 handtuch🧻 kühlschrank🧊 ofen🔥 kerze🕯️ schlüssel🔑 schloss🏰 burg🏰 sessel💺 vorhang🪟 kissen🛌 teppich🧶 fernseher📺 tv📺 fernsehen📺 radio📻 kamera📷 foto📷 bild🖼️ geschenk🎁 ballon🎈 luftballon🎈 korb🧺 kiste📦 schachtel📦 paket📦 besen🧹 eimer🪣 hammer🔨 werkzeug🔧 schraube🔩 nadel🪡 faden🧵 wolle🧶 knopf🔘 kerze🕯️ wecker⏰ sanduhr⏳ batterie🔋 magnet🧲
+stadt🏙️ dorf🏘️ strasse🛣️ weg🛤️ brücke🌉 kirche⛪ spital🏥 krankenhaus🏥 bank🏦 post🏤 hotel🏨 restaurant🍽️ café☕ kino🎬 theater🎭 museum🏛️ bahnhof🚉 flughafen🛫 bibliothek📚 laden🏪 geschäft🏪 supermarkt🛒 einkaufswagen🛒 bäckerei🥖 metzgerei🥩 apotheke💊 park🏞️ spielplatz🛝 zoo🦁 bauernhof🚜 stadion🏟️ schwimmbad🏊 badi🏊 fabrik🏭 zelt⛺ camping🏕️ turm🗼 brunnen⛲ ampel🚦 zirkus🎪 jahrmarkt🎡 riesenrad🎡 karussell🎠
+auto🚗 bus🚌 tram🚋 strassenbahn🚋 zug🚆 eisenbahn🚂 velo🚲 fahrrad🚲 rad🚲 trottinett🛴 roller🛴 motorrad🏍️ töff🏍️ lastwagen🚚 lkw🚚 traktor🚜 taxi🚕 krankenwagen🚑 ambulanz🚑 feuerwehrauto🚒 polizeiauto🚓 flugzeug✈️ helikopter🚁 rakete🚀 schiff🚢 boot⛵ segelboot⛵ kanu🛶 u-bahn🚇 metro🚇 skateboard🛹 rollschuh🛼 rollschuhe🛼 seilbahn🚡 gondel🚠 ufo🛸 fallschirm🪂
+sonne☀️ mond🌙 stern⭐ sterne✨ himmel🌌 wolke☁️ regen🌧️ schnee❄️ schneeflocke❄️ wind🌬️ gewitter⛈️ blitz⚡ regenbogen🌈 nebel🌫️ sturm🌪️ tornado🌪️ wetter🌦️ hitze🥵 kälte🥶 eis🧊 feuer🔥 erde🌍 welt🌍 planet🪐 berg⛰️ berge🏔️ vulkan🌋 insel🏝️ strand🏖️ meer🌊 see🏞️ welle🌊 fluss🏞️ wald🌲 baum🌳 tannenbaum🎄 weihnachtsbaum🎄 palme🌴 kaktus🌵 blume🌸 blumen💐 rose🌹 tulpe🌷 sonnenblume🌻 blatt🍁 blätter🍂 gras🌿 kleeblatt🍀 stein🪨 holz🪵 frühling🌱 sommer☀️ herbst🍂 winter⛄ schneemann⛄ tag🌞 nacht🌃 morgen🌅 abend🌇 sonnenaufgang🌅 sonnenuntergang🌇
+fussball⚽ ball⚽ basketball🏀 volleyball🏐 handball🤾 tennis🎾 tischtennis🏓 pingpong🏓 badminton🏸 eishockey🏒 hockey🏑 golf⛳ baseball⚾ rugby🏉 bowling🎳 ski⛷️ skifahren⛷️ snowboard🏂 schlittschuh⛸️ schlittschuhlaufen⛸️ schlitten🛷 schwimmen🏊 tauchen🤿 surfen🏄 velofahren🚴 radfahren🚴 rennen🏃 laufen🏃 joggen🏃 wandern🥾 klettern🧗 turnen🤸 tanzen💃 reiten🏇 boxen🥊 judo🥋 karate🥋 angeln🎣 fischen🎣 gewichtheben🏋️ medaille🏅 pokal🏆 trophäe🏆 sieger🏆 spiel🎲 spielen🎲 würfel🎲 puzzle🧩 karten🃏 schach♟️ videospiel🎮 gamen🎮 drachen🪁 spielzeug🧸 teddybär🧸 teddy🧸 puppe🪆 musik🎵 lied🎶 singen🎤 gitarre🎸 klavier🎹 geige🎻 violine🎻 trompete🎺 schlagzeug🥁 trommel🥁 flöte🪈 saxophon🎷 mikrofon🎤 kopfhörer🎧 lesen📖 schreiben✍️ malen🎨 kochen🧑‍🍳 backen🧁 schlafen😴 essen🍽️ trinken🥤 film🎬 zaubern🪄 einkaufen🛍️ reisen🧳 koffer🧳 ferien🏖️ urlaub🏖️ fest🎉 party🎉 geburtstag🎂 weihnachten🎄 ostern🐣 osterei🥚 halloween🎃 kürbis🎃 feuerwerk🎆 fahne🚩 flagge🏳️
+rot🔴 blau🔵 grün🟢 gelb🟡 orange🟠 violett🟣 lila🟣 braun🟤 schwarz⚫ weiss⚪ rosa🩷 pink🩷 grau🩶 farbe🎨 farben🌈
+null0️⃣ eins1️⃣ zwei2️⃣ drei3️⃣ vier4️⃣ fünf5️⃣ sechs6️⃣ sieben7️⃣ acht8️⃣ neun9️⃣ zehn🔟 hundert💯 zahl🔢 zahlen🔢
+glücklich😀 froh😀 fröhlich😄 lachen😂 lächeln😊 traurig😢 weinen😭 wütend😠 böse😠 müde😴 krank🤒 verliebt😍 liebe❤️ überrascht😮 angst😨 ängstlich😨 cool😎 lustig😆 nervös😬 gelangweilt🥱 hungrig😋 hunger😋 durst🥤 gesund💪 stark💪 schön✨ kalt🥶 heiss🥵 warm🌡️ gross🦒 klein🐜 schnell⚡ langsam🐌 ja👍 nein👎 hallo👋 tschüss👋 danke🙏 bitte🙏 gut👍 schlecht👎 super🌟
+geld💰 münze🪙 euro💶 franken💰 preis🏷️ zeit⏰ jahr📅 monat📅 woche📅 stunde🕐 minute⏱️ geburtstag🎂 name📛 sprache🗣️ wort💬 frankreich🇫🇷 schweiz🇨🇭 deutschland🇩🇪 italien🇮🇹 england🇬🇧 paris🗼 eiffelturm🗼 land🗺️ gold🥇 silber🥈 bronze🥉 diamant💎 schatz💎 bombe💣 pfeil🏹 schwert🗡️ schild🛡️ zauberstab🪄 kristall🔮 engel👼 drache🐉 herzen💕 kuss💋 nachricht💬 internet🌐 e-mail📧 email📧 video📹 lautsprecher🔊 seil🪢 anker⚓ rad🛞 zahnrad⚙️ glühbirne💡 idee💡 auge👁️ fussabdruck👣 brief✉️ briefkasten📮 tür🚪 schlitten🛷 pflaster🩹 medikament💊 tablette💊 spritze💉 thermometer🌡️ zahnpasta🪥 kamm🪮 haarbürste🪮
+`;
+const DICT = new Map();
+DICT_SRC.trim().split(/\s+/).forEach(tok => {
+  const m = tok.match(/^([a-zäöüéèêàâçß\-]+)(.+)$/i);
+  if (m && !DICT.has(m[1])) DICT.set(m[1], m[2]);
+});
+const APP_URL = 'https://claude.ai/artifact/21TCGZV1xoGYxmEwjNCarM';
+const COLORS = ['#d7263d','#2f6fdf','#1fa55b','#ef7a1a','#8e44ad','#0097a7','#c2185b','#6d4c41'];
+const SAMPLE = `Hund
+Katze
+Maus
+Vogel
+Fisch
+Pferd
+Kaninchen
+Apfel
+Banane
+Brot
+Käse
+Milch
+Ei
+Haus
+Schule
+Buch
+Bleistift
+Schere
+Velo
+Auto
+Sonne
+Mond
+Baum
+Blume
+Ball
+Schuh
+Hose
+Jacke
+Uhr
+Herz
+Stern`;
+
+/* ---------- Wort → Bild ---------- */
+const norm = s => s.toLowerCase().replace(/ß/g,'ss').replace(/\(.*?\)/g,'').replace(/^(der|die|das|den|dem|ein|eine|einen|le|la|les|l')\s+/,'').replace(/[.!?:"«»]/g,'').trim();
+const deUml = s => s.replace(/ä/g,'a').replace(/ö/g,'o').replace(/ü/g,'u');
+function findEmoji(word){
+  const w = norm(word);
+  const tries = [w, w.replace(/\s+/g,''), w.replace(/\s+/g,'-')];
+  for (const suf of ['en','n','e','s','er']) if (w.endsWith(suf) && w.length > suf.length + 2) tries.push(w.slice(0, -suf.length));
+  tries.push(...tries.map(deUml));
+  for (const t of tries) if (DICT.has(t)) return DICT.get(t);
+  for (let i = 1; i < w.length - 3; i++){ const t = w.slice(i); if (DICT.has(t)) return DICT.get(t); }
+  return null;
+}
+function parseList(text){
+  const out = [], seen = new Set(), usedImg = new Set();
+  text.split(/\n/).forEach(line => {
+    const parts = line.includes('=') ? [line] : line.split(/[,;\t]/);
+    parts.forEach(p => {
+      let [word, own] = p.split('=');
+      word = (word || '').trim().replace(/ß/g,'ss'); own = (own || '').trim();
+      if (!word) return;
+      const key = norm(word);
+      if (!key || seen.has(key)) return;
+      seen.add(key);
+      let img = own || findEmoji(word);
+      if (img && usedImg.has(img)) img = null;   // gleiches Bild zweimal würde das Spiel verwirren
+      if (img) usedImg.add(img);
+      out.push({word, own, img});
+    });
+  });
+  return out;
+}
+
+/* ---------- Wortliste ↔ Link (nur Buchstaben, Ziffern, Bindestriche) ---------- */
+function encStr(s){
+  let o = '';
+  for (const ch of s){
+    const cp = ch.codePointAt(0);
+    if (ch >= 'a' && ch <= 'z') o += ch;
+    else if (ch >= 'A' && ch <= 'Z') o += '1' + ch.toLowerCase();
+    else if (ch === ' ') o += '2';
+    else if (ch >= '0' && ch <= '9') o += '6' + ch;
+    else if (ch === '-') o += '7';
+    else if (cp <= 0xffff) o += '3' + cp.toString(16).padStart(4,'0');
+    else o += '4' + cp.toString(16).padStart(5,'0');
+  }
+  return o;
+}
+function decStr(s){
+  let o = '', i = 0;
+  while (i < s.length){
+    const c = s[i++];
+    if (c >= 'a' && c <= 'z') o += c;
+    else if (c === '1') o += s[i++].toUpperCase();
+    else if (c === '2') o += ' ';
+    else if (c === '6') o += s[i++];
+    else if (c === '7') o += '-';
+    else if (c === '3'){ o += String.fromCodePoint(parseInt(s.substr(i,4),16)); i += 4; }
+    else if (c === '4'){ o += String.fromCodePoint(parseInt(s.substr(i,5),16)); i += 5; }
+    else if (c === '5') o += ' = ';
+  }
+  return o;
+}
+const encList = l => 'dobble-' + l.map(w => encStr(w.word) + (w.own ? '5' + encStr(w.own) : '')).join('-');
+const decList = h => h.replace(/^#?dobble-/,'').split('-').map(decStr).join('\n');
+function gameCode(str){ let h = 2166136261; for (const c of str){ h ^= c.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; } return String(1000 + h % 9000); }
+
+/* ---------- QR-Code (Byte-Modus, Fehlerkorrektur L) ---------- */
+const QR = (() => {
+  const ECC = [-1,7,10,15,20,26,18,20,24,30,18,20,24,26,30,22,24,28,30,28,28,28,28,30,30,26,28,30,30,30,30,30,30,30,30,30,30,30,30,30,30];
+  const BLK = [-1,1,1,1,1,1,2,2,2,2,4,4,4,4,4,6,6,6,6,7,8,8,9,9,10,12,12,12,13,14,15,16,17,18,19,19,20,21,22,24,25];
+  const rawMods = v => { let r = (16*v+128)*v+64; if (v >= 2){ const n = Math.floor(v/7)+2; r -= (25*n-10)*n-55; if (v >= 7) r -= 36; } return r; };
+  const dataCw = v => Math.floor(rawMods(v)/8) - ECC[v]*BLK[v];
+  const gmul = (x,y) => { let z = 0; for (let i = 7; i >= 0; i--){ z = (z<<1) ^ ((z>>>7)*0x11d); z ^= ((y>>>i)&1)*x; } return z & 255; };
+  function divisor(d){ const r = new Array(d).fill(0); r[d-1] = 1; let root = 1;
+    for (let i = 0; i < d; i++){ for (let j = 0; j < d; j++){ r[j] = gmul(r[j], root); if (j+1 < d) r[j] ^= r[j+1]; } root = gmul(root, 2); } return r; }
+  function remainder(data, div){ const r = div.map(() => 0);
+    for (const b of data){ const f = b ^ r.shift(); r.push(0); div.forEach((c,i) => r[i] ^= gmul(c,f)); } return r; }
+  function make(text){
+    const bytes = Array.from(new TextEncoder().encode(text));
+    let v = 1; for (; v <= 40; v++){ if (4 + (v < 10 ? 8 : 16) + 8*bytes.length <= dataCw(v)*8) break; }
+    if (v > 40) return null;
+    const bits = [], put = (val,len) => { for (let i = len-1; i >= 0; i--) bits.push((val>>>i)&1); };
+    put(4,4); put(bytes.length, v < 10 ? 8 : 16); bytes.forEach(b => put(b,8));
+    const cap = dataCw(v)*8;
+    put(0, Math.min(4, cap - bits.length)); put(0, (8 - bits.length%8)%8);
+    for (let p = 0xec; bits.length < cap; p ^= 0xec ^ 0x11) put(p,8);
+    const data = []; for (let i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i,i+8).join(''),2));
+    // Blöcke und Fehlerkorrektur
+    const nb = BLK[v], el = ECC[v], raw = Math.floor(rawMods(v)/8), nShort = nb - raw%nb, sLen = Math.floor(raw/nb), div = divisor(el), blocks = [];
+    for (let i = 0, k = 0; i < nb; i++){ const d = data.slice(k, k + sLen - el + (i < nShort ? 0 : 1)); k += d.length; const e = remainder(d, div); if (i < nShort) d.push(0); blocks.push(d.concat(e)); }
+    const cw = []; for (let i = 0; i < blocks[0].length; i++) blocks.forEach((b,j) => { if (i !== sLen - el || j >= nShort) cw.push(b[i]); });
+    // Matrix
+    const size = v*4+17, M = [...Array(size)].map(() => Array(size).fill(false)), F = [...Array(size)].map(() => Array(size).fill(false));
+    const set = (x,y,d) => { M[y][x] = d; F[y][x] = true; };
+    for (let i = 0; i < size; i++){ set(6,i,i%2===0); set(i,6,i%2===0); }
+    const finder = (x,y) => { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++){ const d = Math.max(Math.abs(dx),Math.abs(dy)), xx = x+dx, yy = y+dy; if (xx >= 0 && xx < size && yy >= 0 && yy < size) set(xx,yy,d !== 2 && d !== 4); } };
+    finder(3,3); finder(size-4,3); finder(3,size-4);
+    if (v > 1){ const n = Math.floor(v/7)+2, step = v === 32 ? 26 : Math.ceil((v*4+4)/(n*2-2))*2, pos = [6]; for (let p = size-7; pos.length < n; p -= step) pos.splice(1,0,p);
+      pos.forEach((a,i) => pos.forEach((b,j) => { if ((i===0&&j===0)||(i===0&&j===n-1)||(i===n-1&&j===0)) return; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(a+dx,b+dy,Math.max(Math.abs(dx),Math.abs(dy)) !== 1); })); }
+    const fmt = mask => { const d = (1<<3)|mask; let r = d; for (let i = 0; i < 10; i++) r = (r<<1) ^ ((r>>>9)*0x537); const b = ((d<<10)|r) ^ 0x5412, bit = i => ((b>>>i)&1) === 1;
+      for (let i = 0; i <= 5; i++) set(8,i,bit(i)); set(8,7,bit(6)); set(8,8,bit(7)); set(7,8,bit(8)); for (let i = 9; i < 15; i++) set(14-i,8,bit(i));
+      for (let i = 0; i < 8; i++) set(size-1-i,8,bit(i)); for (let i = 8; i < 15; i++) set(8,size-15+i,bit(i)); set(8,size-8,true); };
+    fmt(0);
+    if (v >= 7){ let r = v; for (let i = 0; i < 12; i++) r = (r<<1) ^ ((r>>>11)*0x1f25); const b = (v<<12)|r;
+      for (let i = 0; i < 18; i++){ const d = ((b>>>i)&1) === 1, a = size-11+i%3, c = Math.floor(i/3); set(a,c,d); set(c,a,d); } }
+    let i = 0;
+    for (let right = size-1; right >= 1; right -= 2){ if (right === 6) right = 5;
+      for (let vert = 0; vert < size; vert++) for (let j = 0; j < 2; j++){ const x = right-j, up = ((right+1)&2) === 0, y = up ? size-1-vert : vert;
+        if (!F[y][x] && i < cw.length*8){ M[y][x] = ((cw[i>>>3] >>> (7-(i&7))) & 1) === 1; i++; } } }
+    const maskFn = [(x,y)=>(x+y)%2===0,(x,y)=>y%2===0,(x,y)=>x%3===0,(x,y)=>(x+y)%3===0,(x,y)=>(Math.floor(x/3)+Math.floor(y/2))%2===0,(x,y)=>x*y%2+x*y%3===0,(x,y)=>(x*y%2+x*y%3)%2===0,(x,y)=>((x+y)%2+x*y%3)%2===0];
+    const apply = m => { for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!F[y][x] && maskFn[m](x,y)) M[y][x] = !M[y][x]; };
+    const penalty = () => { let p = 0, dark = 0;
+      for (let a = 0; a < size; a++){ let rx = 1, ry = 1;
+        for (let b = 1; b < size; b++){
+          if (M[a][b] === M[a][b-1]){ rx++; if (rx === 5) p += 3; else if (rx > 5) p++; } else rx = 1;
+          if (M[b][a] === M[b-1][a]){ ry++; if (ry === 5) p += 3; else if (ry > 5) p++; } else ry = 1; } }
+      for (let y = 0; y < size-1; y++) for (let x = 0; x < size-1; x++){ const c = M[y][x]; if (c === M[y][x+1] && c === M[y+1][x] && c === M[y+1][x+1]) p += 3; }
+      M.forEach(r => r.forEach(c => dark += c)); p += Math.floor(Math.abs(dark*20 - size*size*10) / (size*size)) * 10; return p; };
+    let best = 0, bestP = Infinity;
+    for (let m = 0; m < 8; m++){ apply(m); fmt(m); const p = penalty(); if (p < bestP){ bestP = p; best = m; } apply(m); }
+    apply(best); fmt(best);
+    return M;
+  }
+  function svg(text){
+    const M = make(text); if (!M) return '<p>Die Liste ist zu lang für einen QR-Code.</p>';
+    const n = M.length, q = 4; let d = '';
+    M.forEach((r,y) => r.forEach((c,x) => { if (c) d += `M${x+q} ${y+q}h1v1h-1z`; }));
+    return `<svg viewBox="0 0 ${n+2*q} ${n+2*q}" shape-rendering="crispEdges" role="img" aria-label="QR-Code zum Spiel"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+  }
+  return {svg};
+})();
+
+/* ---------- Dobble-Mathematik (projektive Ebene) ---------- */
+const LEVELS = [2,3,4,5,7]; // Ordnung n: n²+n+1 Karten und Bilder, n+1 Bilder pro Karte
+const need = n => n*n + n + 1;
+function field(n){
+  if (n === 4){ const T=[[0,0,0,0],[0,1,2,3],[0,2,3,1],[0,3,1,2]]; return {add:(a,b)=>a^b, mul:(a,b)=>T[a][b]}; }
+  return {add:(a,b)=>(a+b)%n, mul:(a,b)=>(a*b)%n};
+}
+function buildPlane(n){
+  const Fd = field(n), pt = (x,y) => x*n + y, inf = m => n*n + m, cards = [];
+  for (let m = 0; m < n; m++) for (let b = 0; b < n; b++){
+    const c = []; for (let x = 0; x < n; x++) c.push(pt(x, Fd.add(Fd.mul(m,x), b))); c.push(inf(m)); cards.push(c);
+  }
+  for (let x = 0; x < n; x++){ const c = []; for (let y = 0; y < n; y++) c.push(pt(x,y)); c.push(inf(n)); cards.push(c); }
+  const c = []; for (let m = 0; m <= n; m++) c.push(inf(m)); cards.push(c);
+  return cards;
+}
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; };
+const level = () => [...LEVELS].reverse().find(n => need(n) <= list.length);
+
+/* ---------- Lehrperson ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ta = $('words'), chips = $('chips'), status = $('status'), baseUrl = $('baseUrl');
+let list = [], code = '----', link = '';
+let inFrame = true; try { inFrame = window.top !== window; } catch(e){}
+baseUrl.value = (!inFrame && /^https?:/.test(location.protocol)) ? location.href.split('#')[0] : APP_URL;
+
+function chipHTML(w){ return `<span class="chip ${w.img?'':'miss'}">${w.img?`<b>${esc(w.img)}</b>`:''}${esc(w.word)}</span>`; }
+function refresh(){
+  list = parseList(ta.value);
+  const n = level();
+  chips.innerHTML = list.map(chipHTML).join('');
+  const withImg = list.filter(w => w.img).length;
+  if (!n){
+    status.className = 'status err';
+    status.textContent = `${list.length} Wörter erkannt. Es braucht mindestens 7 Wörter.`;
+    $('startBtn').disabled = $('copyBtn').disabled = true;
+    $('qr').innerHTML = ''; $('code').textContent = '----';
+    return;
+  }
+  $('startBtn').disabled = $('copyBtn').disabled = false;
+  const used = need(n), nextLv = LEVELS.find(m => need(m) > list.length);
+  status.className = 'status';
+  status.textContent = `${list.length} Wörter erkannt (${withImg} mit Bild). Gespielt wird mit ${used} Wörtern und ${n+1} Bildern pro Karte; zu zweit bekommt jedes Kind ${(used-1)/2} Karten.`
+    + (list.length > used ? ` ${list.length-used} Wörter fallen pro Spiel zufällig weg (Wörter mit Bild haben Vorrang).` : '')
+    + (nextLv ? ` Mit ${need(nextLv)} Wörtern wären ${nextLv+1} Bilder pro Karte möglich.` : '');
+  const hash = encList(list);
+  code = gameCode(hash);
+  link = baseUrl.value.trim().split('#')[0] + '#' + hash;
+  $('code').textContent = code;
+  $('qr').innerHTML = QR.svg(link);
+}
+let tmr; ta.addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(refresh, 250); });
+baseUrl.addEventListener('input', refresh);
+$('copyBtn').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(link); $('copyBtn').textContent = 'Kopiert ✓'; }
+  catch(e){ $('copyBtn').textContent = 'Kopieren nicht möglich'; }
+  setTimeout(() => $('copyBtn').textContent = 'Link kopieren', 1800);
+});
+
+/* ---------- Ansichten ---------- */
+const views = ['setup','qrview','start','duo','solo'];
+let kidMode = false;
+function show(v){ views.forEach(x => $(x).classList.toggle('hidden', x !== v)); if (v !== 'solo') stopTimer(); sizeCards(); }
+function toStart(){
+  $('startCode').textContent = code;
+  const n = level();
+  $('startInfo').textContent = `${need(n)} Wörter, ${n+1} Bilder pro Karte. Findet das gemeinsame Bild und sagt es auf Französisch!`;
+  $('preview').innerHTML = list.map(chipHTML).join('');
+  $('toSetup').classList.toggle('hidden', kidMode);
+  show('start');
+}
+$('startBtn').addEventListener('click', () => { refresh(); show('qrview'); });
+$('backSetup').addEventListener('click', () => show('setup'));
+$('playHere').addEventListener('click', toStart);
+$('toSetup').addEventListener('click', () => show('setup'));
+document.querySelectorAll('.back').forEach(b => b.addEventListener('click', toStart));
+
+/* ---------- Karten zeichnen ---------- */
+function deal(){
+  const n = level(), total = need(n);
+  const pool = shuffle(list.slice()).sort((a,b) => (b.img?1:0) - (a.img?1:0)).slice(0, total);
+  const syms = shuffle(pool).map((w,i) => ({...w, color: COLORS[i % COLORS.length]}));
+  return shuffle(buildPlane(n)).map(c => shuffle(c.map(i => syms[i])));
+}
+const LAYOUT = {3:{r:23,e:.15,l:.052},4:{r:25,e:.13,l:.047},5:{r:28,e:.12,l:.044},6:{r:30,e:.105,l:.04},8:{r:33,e:.085,l:.034}};
+function cardHTML(card, tappable){
+  const k = card.length, L = LAYOUT[k], s0 = Math.random()*Math.PI*2;
+  const ringN = k >= 5 ? k-1 : k;
+  const pos = Array.from({length:ringN}, (_,i) => { const a = s0 + i*2*Math.PI/ringN; return [50 + L.r*Math.cos(a), 50 + L.r*Math.sin(a)]; });
+  if (k >= 5) pos.unshift([50,50]);
+  const tag = tappable ? 'button' : 'span';
+  return card.map((s,i) => {
+    const [x,y] = pos[i], sc = 0.9 + Math.random()*0.2, rot = Math.round(Math.random()*24 - 12);
+    const lbl = Math.min(L.l, L.l * 9 / Math.max(9, s.word.length));
+    const inner = s.img
+      ? `<span class="em" style="font-size:calc(var(--cs) * ${(L.e*sc).toFixed(3)})">${esc(s.img)}</span><span class="lb" style="font-size:calc(var(--cs) * ${lbl.toFixed(3)})">${esc(s.word)}</span>`
+      : `<span class="lb" style="color:${s.color};font-size:calc(var(--cs) * ${(Math.min(L.e*.55, L.e*3.2/Math.max(5,s.word.length))*sc).toFixed(3)})">${esc(s.word)}</span>`;
+    return `<${tag} class="sym${s.img?'':' txt'}" data-w="${esc(s.word)}" style="left:${x}%;top:${y}%;--r:${rot}deg;border-color:${s.color}">${inner}</${tag}>`;
+  }).join('');
+}
+const cardDiv = (card, pop, tap) => card ? `<div class="card${pop?' pop':''}">${cardHTML(card, tap)}</div>` : '';
+const stackCls = (el, n) => el.className = 'stack n' + Math.min(n, 3);
+const trophy = `<div class="card" style="display:grid;place-items:center;background:transparent;border:0;box-shadow:none"><div class="trophy">🏆</div></div>`;
+const cnt = n => n === 1 ? 'Noch 1 Karte' : `Noch ${n} Karten`;
+
+/* ---------- Zu zweit ---------- */
+let G = null, lock = false;
+function newDuo(){
+  const cards = deal(), per = (cards.length - 1) / 2;
+  G = { center: cards[0], A: cards.slice(1, 1+per), B: cards.slice(1+per), over: false };
+  $('pA').classList.remove('winner'); $('pB').classList.remove('winner');
+  lock = false; show('duo'); renderDuo();
+}
+function renderDuo(){
+  $('stackM').innerHTML = cardDiv(G.center, true);
+  for (const p of ['A','B']){
+    const pile = G[p], el = $('stack'+p);
+    stackCls(el, pile.length);
+    el.innerHTML = pile.length ? cardDiv(pile[0], true) : trophy;
+    $('count'+p).textContent = cnt(pile.length);
+    $('btn'+p).disabled = G.over;
+  }
+}
+function claim(p){
+  if (!G || G.over || lock) return;
+  lock = true;
+  const o = p === 'A' ? 'B' : 'A';
+  G.center = G[p].shift();      // eigene Karte in die Mitte
+  G[o].push(G[o].shift());      // Karte des anderen Kindes unter seinen Stapel
+  if (!G[p].length){
+    G.over = true; renderDuo();
+    $(p === 'A' ? 'pA' : 'pB').classList.add('winner');
+    $('count'+p).innerHTML = '<span class="winText">Gewonnen!</span>';
+    lock = false; return;
+  }
+  renderDuo();
+  setTimeout(() => { lock = false; }, 450);
+}
+$('btnA').addEventListener('click', () => claim('A'));
+$('btnB').addEventListener('click', () => claim('B'));
+$('duoBtn').addEventListener('click', newDuo);
+$('againDuo').addEventListener('click', newDuo);
+
+/* ---------- Allein auf Zeit ---------- */
+const bestTimes = {};   // nur solange die Seite offen ist, nichts wird gespeichert
+let S = null, t0 = 0, raf = 0;
+const fmtT = ms => { const t = Math.floor(ms/100), m = Math.floor(t/600), s = Math.floor(t/10)%60; return `${m}:${String(s).padStart(2,'0')}.${t%10}`; };
+function stopTimer(){ cancelAnimationFrame(raf); raf = 0; }
+function tick(){ $('timer').textContent = fmtT(performance.now() - t0 + (S ? S.penalty : 0)); raf = requestAnimationFrame(tick); }
+function showBest(){ const b = bestTimes[code]; $('best').textContent = b ? `Bestzeit: ${fmtT(b)}` : 'Noch keine Bestzeit'; }
+function newSolo(){
+  const cards = deal(), per = (cards.length - 1) / 2;
+  S = { center: cards[0], pile: cards.slice(1, 1+per), penalty: 0, over: false };
+  $('pS').classList.remove('winner');
+  show('solo'); showBest(); renderSolo();
+  stopTimer(); t0 = performance.now(); tick();
+}
+function renderSolo(){
+  $('soloM').innerHTML = cardDiv(S.center, true);
+  stackCls($('soloS'), S.pile.length);
+  $('soloS').innerHTML = S.pile.length ? cardDiv(S.pile[0], true, true) : trophy;
+  $('countS').textContent = S.pile.length ? cnt(S.pile.length) + ' · Tippe auf das gemeinsame Bild' : '';
+}
+$('soloS').addEventListener('click', e => {
+  const b = e.target.closest('button.sym');
+  if (!b || !S || S.over || lock) return;
+  const w = b.dataset.w;
+  if (!S.center.some(s => s.word === w)){
+    b.classList.remove('wrong'); void b.offsetWidth; b.classList.add('wrong');
+    S.penalty += 2000;   // falsch getippt: 2 Sekunden Strafe
+    return;
+  }
+  lock = true; b.classList.add('right');
+  setTimeout(() => {
+    S.center = S.pile.shift();
+    if (!S.pile.length){
+      S.over = true; stopTimer();
+      const time = performance.now() - t0 + S.penalty, prev = bestTimes[code];
+      $('timer').textContent = fmtT(time);
+      const rec = !prev || time < prev; if (rec) bestTimes[code] = time;
+      renderSolo(); $('pS').classList.add('winner');
+      $('countS').innerHTML = `<span class="winText">${rec ? (prev ? 'Neue Bestzeit!' : 'Geschafft!') : 'Geschafft!'}</span>${fmtT(time)}` + (prev && !rec ? ` · Bestzeit ${fmtT(prev)}` : '');
+      showBest();
+    } else renderSolo();
+    lock = false;
+  }, 250);
+});
+$('soloBtn').addEventListener('click', newSolo);
+$('againSolo').addEventListener('click', newSolo);
+
+/* ---------- Grössen ---------- */
+function sizeCards(){
+  const w = innerWidth, h = innerHeight, portrait = h >= w;
+  const solo = !$('solo').classList.contains('hidden');
+  const cs = solo ? (portrait ? Math.min(w*.8, h*.34) : Math.min(w*.4, h*.68))
+                  : (portrait ? Math.min(w*.44, h*.3) : Math.min(w*.29, h*.6));
+  document.documentElement.style.setProperty('--cs', Math.max(150, Math.round(cs)) + 'px');
+}
+addEventListener('resize', sizeCards);
+
+/* ---------- Start ---------- */
+if (/^#?dobble-/.test(location.hash)){
+  ta.value = decList(decodeURIComponent(location.hash));
+  kidMode = true; refresh(); toStart();
+} else {
+  ta.value = SAMPLE; refresh(); sizeCards();
+}
+}
+</script>
+</body>
+</html>
