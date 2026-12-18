@@ -47,7 +47,6 @@ input[type=text]{width:100%;min-height:44px;border:1px solid var(--line);border-
 #qrview .qrWrap{width:min(78vw,62dvh,560px);margin:10px auto;box-shadow:0 8px 30px rgba(0,0,0,.12)}
 #qrview .btnRow{justify-content:center}
 .codeLine{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
-.code{font-size:clamp(34px,5vw,46px);font-weight:900;letter-spacing:.08em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .btnRow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .go{background:var(--win);color:#fff;font-size:20px;min-height:56px;flex:1 1 auto}
 .go:disabled{opacity:.4;cursor:not-allowed}
@@ -56,8 +55,6 @@ summary{cursor:pointer;min-height:32px}
 
 /* Start für die Kinder */
 #start .page{max-width:760px;text-align:center}
-.startCode{display:inline-block;margin:6px 0 18px;padding:8px 18px;border-radius:14px;background:var(--panel);border:1px solid var(--line);font-weight:700}
-.startCode span{font-size:28px;font-weight:900;letter-spacing:.08em;margin-left:6px}
 .modes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin:10px 0 22px}
 @media(max-width:520px){.modes{grid-template-columns:minmax(0,1fr)}}
 .mode{min-height:170px;border-radius:24px;font-size:26px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;box-shadow:0 6px 0 rgba(0,0,0,.18)}
@@ -160,7 +157,6 @@ button.sym:active{filter:brightness(.92)}
   <h1>Scannt den QR-Code mit dem iPad</h1>
   <p class="lead" style="margin:0">Danach wählt ihr «Allein» oder «Zu zweit», und das Spiel startet.</p>
   <div class="qrWrap" id="qr"></div>
-  <div class="codeLine" style="justify-content:center"><span>Spiel-Code</span><span class="code" id="code">----</span></div>
   <div class="btnRow">
     <button class="ghost" id="backSetup">← Wortliste ändern</button>
     <button class="ghost" id="copyBtn">Link kopieren</button>
@@ -173,7 +169,6 @@ button.sym:active{filter:brightness(.92)}
 <section id="start" class="hidden">
  <div class="page">
   <h1>Französisch-Dobble</h1>
-  <div class="startCode">Spiel-Code <span id="startCode">----</span></div>
   <p class="lead" id="startInfo"></p>
   <div class="modes">
     <button class="mode duo" id="duoBtn"><span class="ic">👫</span>Zu zweit<small>Wer zuerst keine Karten mehr hat, gewinnt</small></button>
@@ -450,7 +445,7 @@ function refresh(){
     status.className = 'status err';
     status.textContent = `${list.length} Wörter erkannt. Es braucht mindestens 7 Wörter.`;
     $('startBtn').disabled = $('copyBtn').disabled = true;
-    $('qr').innerHTML = ''; $('code').textContent = '----';
+    $('qr').innerHTML = '';
     return;
   }
   $('startBtn').disabled = $('copyBtn').disabled = false;
@@ -462,7 +457,6 @@ function refresh(){
   const hash = encList(list);
   code = gameCode(hash);
   link = baseUrl.value.trim().split('#')[0] + '#' + hash;
-  $('code').textContent = code;
   $('qr').innerHTML = QR.svg(link);
 }
 let tmr; ta.addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(refresh, 250); });
@@ -478,7 +472,6 @@ const views = ['setup','qrview','start','duo','solo'];
 let kidMode = false;
 function show(v){ views.forEach(x => $(x).classList.toggle('hidden', x !== v)); if (v !== 'solo') stopTimer(); sizeCards(); }
 function toStart(){
-  $('startCode').textContent = code;
   const n = level();
   $('startInfo').textContent = `${need(n)} Wörter, ${n+1} Bilder pro Karte. Findet das gemeinsame Bild und sagt es auf Französisch!`;
   $('preview').innerHTML = list.map(chipHTML).join('');

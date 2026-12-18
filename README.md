@@ -11,10 +11,9 @@ Online-Version: https://claude.ai/artifact/21TCGZV1xoGYxmEwjNCarM
 ## Ablauf im Unterricht
 
 1. Die Lehrperson öffnet die App und gibt die Wortliste ein (siehe unten).
-2. Sie drückt **«Spiel starten»**. Es erscheint ein grosser QR-Code mit einem 4-stelligen Spiel-Code, ideal zum Projizieren.
+2. Sie drückt **«Spiel starten»**. Es erscheint ein grosser QR-Code, ideal zum Projizieren. Er ändert sich mit jeder Wortliste.
 3. Die Kinder scannen den QR-Code mit der Kamera des iPads. Das Spiel öffnet sich direkt mit dieser Wortliste, ohne Anmeldung.
 4. Die Kinder wählen **«Zu zweit»** oder **«Allein»**, und das Spiel beginnt.
-5. Der Spiel-Code dient zur Kontrolle: Steht auf dem iPad dieselbe Zahl wie an der Wandtafel, haben alle die richtige Liste.
 
 Mit «Auf diesem Gerät spielen» kann man auch direkt am Gerät der Lehrperson spielen.
 
@@ -27,7 +26,7 @@ Mit «Auf diesem Gerät spielen» kann man auch direkt am Gerät der Lehrperson 
 - Wörter **ohne gefundenes Bild** sind orange markiert. Sie erscheinen auf der Karte als farbiger Text.
 - **Eigenes Bild festlegen:** `Hund = 🐶` (Wort, Gleichheitszeichen, Emoji).
 - Wenn zwei Wörter dasselbe Bild bekämen, erhält nur das erste das Bild, damit es keine Verwechslungen gibt.
-- Eine neue Wortliste kann jederzeit ins Textfeld kopiert werden. QR-Code und Spiel-Code passen sich automatisch an.
+- Eine neue Wortliste kann jederzeit ins Textfeld kopiert werden. Der QR-Code passt sich automatisch an.
 
 ### Wie viele Wörter?
 
